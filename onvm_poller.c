@@ -9,6 +9,7 @@
 #include <rte_rcu_qsbr.h>
 #include <rte_icmp.h>
 #include "xio.h"
+#include "packetio.h"
 
 // extern int XIO_wait(struct list_node *)
 
@@ -533,6 +534,7 @@ int onvm_init(struct onvm_nf_local_ctx **nf_local_ctx, char *nfName)
 
     /* Set the nf_local_ctx to global variable */
     globalVar_nf_local_ctx = *nf_local_ctx;
+    xio_sctp_set_runtime(*nf_local_ctx, pktmbuf_pool);
 
     return 0;
 }
@@ -1471,6 +1473,9 @@ int packet_handler(struct rte_mbuf *pkt, struct onvm_pkt_meta *meta, struct onvm
         force_wake_up();
         return 0;
     }
+
+    int sctp_result = xio_sctp_dispatch(pkt, meta);
+    if (sctp_result >= 0) return sctp_result;
 
     struct rte_ipv4_hdr *ipv4_hdr;
     struct rte_ether_hdr *eth_hdr;
